@@ -237,6 +237,7 @@ class protocol_packet_handler(object):
                         result = COMM_RX_CORRUPT
                         logging.warning(f"rxPacket timeout (rx_length < wait_length, outer): rxpacket={list(rxpacket)}, wait_length={wait_length}")
                     break
+        self.portHandler.is_using = False
         return rxpacket, result
 
 
