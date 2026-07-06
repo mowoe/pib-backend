@@ -24,6 +24,7 @@ def _get_or_open_port(device: str, baud: int) -> Tuple[PortHandler, any]:
     Returns (port_handler, packet_handler) for a serial device, opening it if needed.
     """
     if device in _port_cache:
+        logging.info(f"Returning port at {device} from cache.")
         return _port_cache[device]
 
     ph = PortHandler(device)
@@ -34,6 +35,7 @@ def _get_or_open_port(device: str, baud: int) -> Tuple[PortHandler, any]:
 
     pk = sts(ph)
     _port_cache[device] = (ph, pk)
+    logging.info(f"Successfully opened new port at {device} with baudrate {baud}.")
     return ph, pk
 
 
@@ -111,8 +113,11 @@ class BrickletPin:
             self._ph, self._pk = _get_or_open_port(self.uid, self._baudrate)
             # Probe by reading pos/speed for this ID
             _, _, res, _err = self._pk.ReadPosSpeed(self.pin)
+            logging.info(f"[Bricklet {self.pin} {self.uid}] res value for ReadPosSpeed: {res}")
+            logging.info(f"[Bricklet {self.pin} {self.uid}] err value for ReadPosSpeed: {_err}")
             self._connected = (res == COMM_SUCCESS)
-        except Exception:
+        except Exception as e:
+            logging.error(f"[Bricklet {self.pin} {self.uid}] Error: {e}.")
             self._connected = False
         return bool(self._connected)
 
@@ -175,6 +180,7 @@ class BrickletPin:
         If your upstream publishes a different unit, adjust mapping here.
         """
         if not self.is_connected():
+            logging.warning(f"[Bricklet {self.pin} {self.uid}] SetPos failed, Bricklet not connected!")
             return False
 
         deg = float(position)

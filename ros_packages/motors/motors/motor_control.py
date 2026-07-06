@@ -152,12 +152,25 @@ class MotorControl(Node):
 
 
 def main(args=None):
+    from motors.motor_current import MotorCurrent
 
     rclpy.init(args=args)
     motor_control = MotorControl()
-    rclpy.spin(motor_control)
-    rclpy.shutdown()
-    
+    motor_current = MotorCurrent()
+
+    executor = rclpy.executors.SingleThreadedExecutor()
+    executor.add_node(motor_control)
+    executor.add_node(motor_current)
+
+    try:
+        executor.spin()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        executor.shutdown()
+        motor_control.destroy_node()
+        motor_current.destroy_node()
+        rclpy.shutdown()
 
 
 if __name__ == "__main__":

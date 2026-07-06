@@ -7,6 +7,5 @@ def generate_launch_description():
     return LaunchDescription(
         [
             Node(package="motors", executable="motor_control"),
-            Node(package="motors", executable="motor_current"),
         ]
     )
