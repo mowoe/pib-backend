@@ -151,6 +151,7 @@ class protocol_packet_handler(object):
         return COMM_SUCCESS
 
     def rxPacket(self):
+        import logging
         rxpacket = []
 
         result = COMM_TX_FAIL
@@ -159,12 +160,16 @@ class protocol_packet_handler(object):
         wait_length = 6  # minimum length (HEADER0 HEADER1 ID LENGTH ERROR CHKSUM)
 
         while True:
-            rxpacket.extend(self.portHandler.readPort(wait_length - rx_length))
+            read_bytes = self.portHandler.readPort(wait_length - rx_length)
+            if read_bytes:
+                rxpacket.extend(read_bytes)
             rx_length = len(rxpacket)
             if rx_length >= wait_length:
                 # find packet header
-                for idx in range(0, (rx_length - 1)):
-                    if (rxpacket[idx] == 0xFF) and (rxpacket[idx + 1] == 0xFF):
+                idx = -1
+                for i in range(0, (rx_length - 1)):
+                    if (rxpacket[i] == 0xFF) and (rxpacket[i + 1] == 0xFF):
+                        idx = i
                         break
 
                 if idx == 0:  # found at the beginning of the packet
@@ -172,6 +177,7 @@ class protocol_packet_handler(object):
                             rxpacket[PKT_ERROR] > 0x7F):
                         # unavailable ID or unavailable Length or unavailable Error
                         # remove the first byte in the packet
+                        logging.warning(f"rxPacket: invalid packet field values. ID={rxpacket[PKT_ID]}, LEN={rxpacket[PKT_LENGTH]}, ERR={rxpacket[PKT_ERROR]}")
                         del rxpacket[0]
                         rx_length -= 1
                         continue
@@ -188,6 +194,7 @@ class protocol_packet_handler(object):
                                 result = COMM_RX_TIMEOUT
                             else:
                                 result = COMM_RX_CORRUPT
+                                logging.warning(f"rxPacket timeout (rx_length < wait_length): rxpacket={list(rxpacket)}, wait_length={wait_length}")
                             break
                         else:
                             continue
@@ -202,12 +209,24 @@ class protocol_packet_handler(object):
                         result = COMM_SUCCESS
                     else:
                         result = COMM_RX_CORRUPT
+                        logging.warning(f"rxPacket checksum mismatch: expected {checksum}, got {rxpacket[wait_length - 1]}. rxpacket={list(rxpacket)}")
                     break
 
-                else:
+                elif idx > 0:
                     # remove unnecessary packets
+                    logging.info(f"rxPacket: header found at index {idx}, discarding leading bytes. rxpacket={list(rxpacket)}")
                     del rxpacket[0: idx]
                     rx_length -= idx
+                else:
+                    # header not found anywhere (idx == -1)
+                    # if timeout, exit
+                    if self.portHandler.isPacketTimeout():
+                        logging.warning(f"rxPacket timeout (header not found): rxpacket={list(rxpacket)}")
+                        if rx_length == 0:
+                            result = COMM_RX_TIMEOUT
+                        else:
+                            result = COMM_RX_CORRUPT
+                        break
 
             else:
                 # check timeout
@@ -216,9 +235,8 @@ class protocol_packet_handler(object):
                         result = COMM_RX_TIMEOUT
                     else:
                         result = COMM_RX_CORRUPT
+                        logging.warning(f"rxPacket timeout (rx_length < wait_length, outer): rxpacket={list(rxpacket)}, wait_length={wait_length}")
                     break
-
-        self.portHandler.is_using = False
         return rxpacket, result
 
     def txRxPacket(self, txpacket):
