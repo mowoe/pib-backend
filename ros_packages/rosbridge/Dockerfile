@@ -2,7 +2,7 @@ FROM ros:humble-ros-core
 
 SHELL ["/bin/bash", "-c"]
 
-RUN apt update && apt upgrade -y && apt install -y \
+RUN apt update && apt install -y \
     build-essential \
     python3-colcon-common-extensions \
     python3-colcon-mixin \
