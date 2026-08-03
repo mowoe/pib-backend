@@ -37,7 +37,7 @@ services:
     build:
       context: ./ros_packages
       dockerfile: ./rosbridge/Dockerfile
-    command: ros2 launch rosbridge_server rosbridge_websocket_launch.xml
+    command: ros2 launch rosbridge_server rosbridge_websocket_launch.xml call_services_in_new_thread:=true default_call_service_timeout:=5.0
     networks:
       - pib-network
     restart: always
@@ -89,9 +89,15 @@ services:
       - rosbridge-ws
       - flask-app
     volumes:
-      - /dev/:/dev/
+      - /dev:/dev
+#    devices:
+#      - "/dev/ttyACM2:/dev/ttyMotor0"
+#      - "/dev/ttyACM1:/dev/ttyMotor1"
+#      - "/dev/ttyACM0:/dev/ttyMotor2"
+#      - "/dev/ttyACM3:/dev/ttyMotor3"
+    group_add:
+      - dialout
     privileged: true
-    
   ros-voice-assistant:
     image: ros_voice_assistant
     build:
