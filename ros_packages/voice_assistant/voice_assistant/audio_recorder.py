@@ -93,6 +93,13 @@ class AudioRecorderNode(Node):
         """
         self.get_logger().info("Requesting mic configuration from server…")
 
+        while rclpy.ok() and not self.ros_mic_configuration_client.wait_for_service(timeout_sec=timeout_sec):
+            self.get_logger().warn(
+                f"get_mic_configuration service not available yet, retrying..."
+            )
+  
+
+
         # Make sure that service already appeared
         if not self.ros_mic_configuration_client.wait_for_service(
             timeout_sec=timeout_sec
